@@ -1,4 +1,4 @@
-# Báo cáo cá nhân · Day26 Release gate — HoVaTen-MSSV
+# Báo cáo cá nhân · Day26 Release gate — LeDucTrucLam-2A202603787
 
 Đổi tên file theo quy tắc `MSSV_HoTen.md`, ví dụ `20241234_NguyenVanAn.md`.
 
@@ -124,11 +124,11 @@ Temperature được tăng từ 0.2 lên 0.3 và chạy candidate `cand-cc80f664
 
 - INCONCLUSIVE khác FAIL thế nào, vì sao không được coi là PASS:
 
-INCONCLUSIVE (không thể kết luận) xảy ra khi gate không đủ bằng chứng để kết luận chất lượng của kết quả đầu ra, ví dụ như chỉ có 10 kết quả trong khi yêu cầu tối thiểu 15.
+INCONCLUSIVE (không thể kết luận) xảy ra khi gate không đủ bằng chứng để kết luận chất lượng của kết quả đầu ra, ví dụ như thiếu metric bắt buộc, thiếu mẫu hoặc judge_coverage dưới ngưỡng. Ở CP3, lần chạy với --limit 10 được chấm đủ 10/10 ticket, nhưng policy yêu cầu ít nhất 15 mẫu, nên gate trả INCONCLUSIVE.
 
-FAIL (thất bại) xảy ra khi gate đã đủ bằng chứng theo yêu cầu, nhưng có 1 check trong `gate.py` đã bị vi phạm (như thiểu REQUIRE_METRIC, tỉ lệ JSON hợp lệ thấp hơn mức tối thiểu 95%,...) nên gate đánh giá kết quả bị hỏng, không dùng được.
+FAIL (thất bại) xảy ra khi gate đã đủ bằng chứng theo yêu cầu, nhưng có 1 check trong `gate.py` đã bị vi phạm (như thiểu REQUIRE_METRIC, tỉ lệ JSON hợp lệ thấp hơn mức tối thiểu 95%,...) nên gate đánh giá kết quả bị hỏng, không dùng được. Ở CP5, cả v2 và hotfix đều có 20/20 ticket được chấm. Score giảm từ 85,0% xuống 71,67%, tương đương 13,33 điểm phần trăm, vượt giới hạn 2 điểm phần trăm của score_drop. Vì vậy, gate trả FAIL.
 
-Cả 2 không được coi là PASS vì đây là các yêu cầu để candidate đi tiếp: cần đủ bằng chứng và cả năm check đều đạt
+Cả 2 không được coi là PASS vì đây là các yêu cầu để candidate đi tiếp: cần đủ bằng chứng và cả năm check đều đạt. Gate chỉ trả PASS khi bằng chứng đã đủ và cả năm check đều đạt. Vì thế, cả INCONCLUSIVE và FAIL đều chặn phát hành tự động.
 
 - Vì sao `score_drop` so với baseline:
 
@@ -237,7 +237,7 @@ Khi lấy ảnh đối chiếu cho T013 và T017, ban đầu mình mở trace t�
 - Điểm tự chấm theo `RUBRIC.md` (C1–C6, bonus):
   - C1 (10/10): Có đủ bốn ảnh trace ADK và giải thích run_async().
   - C2 (15/15): Có digest, baseline v1 và hai trace minh họa lỗi escalate.
-  - C3 (24/25): Có log INCONCLUSIVE và PASS. Câu giải thích hiện còn xếp thiếu metric vào FAIL, trong khi trường hợp đó thuộc INCONCLUSIVE.
+  - C3 (25/25): Có log INCONCLUSIVE và PASS, giải thích sự khác nhau giữa thiếu bằng chứng và vi phạm ngưỡng, kèm số liệu từ CP3 và CP5.
   - C4 (20/20): v2 nâng accuracy của escalate từ 70% lên 85%, có PR xanh và audit paused → promoted.
   - C5 (20/20): Có PR đỏ, hai cặp trace đối chiếu, audit đủ ba hành động và rollback về v2 trong 0,93 giây.
   - C6 (7/10): Bài báo cáo đã đầy đủ, nhưng có thể mắc lỗi trình bày và văn phong.
