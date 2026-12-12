@@ -137,19 +137,40 @@ Check này đo mức tụt so với bản đang chạy production. Baseline đ�
 ## 5. CP4 — Candidate và phát hành
 
 - Bạn sửa gì trong `v2.yaml`, nhắm vào điểm yếu nào ở CP2:
+
+Ở CP2, `escalate` là trường yếu nhất, đúng 14/20 ticket (70%). Trong v2, quy tắc chuyển cấp khi đơn VIP trễ nhiều ngày hoặc sự cố nghiêm trọng cần quản lý can thiệp được bổ sung vào prompt, kèm thêm hướng dẫn cụ thể về các trường trong ticket. Các ca thông thường trả `escalate` là `false`. Bundle vẫn dùng `logix-mini` với cùng tham số và schema `lookup_order`.
+
 - Metric v1 → v2 (bảng):
 
-| Metric | v1 | v2 |
-|---|---|---|
-| score | | |
-| category / priority / escalate | | |
-| p95 latency | | |
-| cost / item | | |
+| Metric             | v1           | v2           |
+|--------------------|--------------|--------------|
+| Score              | 80%          | 85%          |
+| Category accuracy  | 90%          | 90%          |
+| Priority accuracy  | 80%          | 80%          |
+| Escalate accuracy  | 70% (14/20)  | 85% (17/20)  |
+| P95 latency        | 1.082,3 ms   | 1.125,5 ms   |
+| Chi phí mỗi ticket | 0,000064 USD | 0,000080 USD |
 
 - Đánh đổi cost/latency so với giới hạn trong policy:
+
+`escalate` tăng 15 điểm phần trăm và score chung tăng 5 điểm phần trăm. P95 tăng 43,2 ms (+4,0%), dưới mức tăng tối đa 30% của policy. Chi phí tăng 25%, dưới mức tăng tối đa 100%.
+
 - Release `paused` (judge-timeout) và `promoted`: release id, đường dẫn evidence:
-- Link PR có check `eval-gate` xanh:
+
+  - **`rel-3aad36c44e` — `INCONCLUSIVE` → `paused`.** Với `--judge-timeout 0.3`, judge chấm 16/20 ticket mỗi bên (80%), dưới ngưỡng 90%. Candidate được đăng ký là v2 và production vẫn trỏ tới v1. [Report gate](../../submission/reports/rel-3aad36c44e-gate.json)
+  - **`rel-0ce7140411` — `PASS` → `promoted`.** Judge chấm đủ 20/20 ticket mỗi bên. Gate đạt và nhãn production chuyển từ v1 sang v2. [Report baseline](../../submission/reports/rel-0ce7140411-baseline.json) · [Report candidate](../../submission/reports/rel-0ce7140411-candidate.json) · [Report gate](../../submission/reports/rel-0ce7140411-gate.json)
+
+[Audit log](../../release/audit_log.jsonl)
+
+- Link PR có check `eval-gate` xanh: [PR trên GitHub](https://github.com/truclamld/K5-Track2-DAY26-LeDucTrucLam-2A202603787-LLMOps-AgentOps-Release-Observability/pull/1) · [Ảnh check `eval-gate` xanh](../../submission/evidence/cp4-pr-green.png)
 - So sánh trace v1 và v2 trên cùng một ticket (trace id):
+
+Đây là đơn của khách doanh nghiệp VIP bị trễ 7 ngày, cần chuyển cấp. Cả hai phiên bản đều trả `category=giao_tre` và `priority=P1`. v1 bỏ sót chuyển cấp (`false`), còn v2 trả đúng `true`.
+
+| Phiên bản            | Trace ID                           | `escalate` | `field_accuracy` | Bằng chứng                                           |
+|----------------------|------------------------------------|------------|-----------------:|------------------------------------------------------|
+| v1 (`v1-c21148b1`)   | `74a6b98ca606fca27aa054b6b86a079b` | `false`    |             0,67 | [Ảnh v1](../../submission/evidence/cp4-trace-v1.png) |
+| v2 (`cand-aaf09a31`) | `6a61649f78215bf2db71405f7781774d` | `true`     |             1,00 | [Ảnh v2](../../submission/evidence/cp4-trace-v2.png) |
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
