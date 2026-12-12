@@ -230,12 +230,20 @@ Rollback dùng v2 đã đăng ký trong registry, cùng lý do và ticket `INC-2
 
 - Lỗi đã gặp (log đã che key), nguyên nhân, cách xử lý:
 
+Khi lấy ảnh đối chiếu cho T013 và T017, ban đầu mình mở trace từ lần eval production sau override. Hai trace này thuộc v3 và trả priority: P2. Mình đối chiếu trace_id với report JSON, tìm lại hai trace có version v2-aaf09a31 trong baseline của release rel-c7f2b2559d, rồi chụp lại. Hai ảnh v2 đều cho thấy priority: P1 và field_accuracy: 1.00.
+
 ## 9. Tự đánh giá
 
 - Điểm tự chấm theo `RUBRIC.md` (C1–C6, bonus):
-- Điều bạn học được nhiều nhất:
+  - C1 (10/10): Có đủ bốn ảnh trace ADK và giải thích run_async().
+  - C2 (15/15): Có digest, baseline v1 và hai trace minh họa lỗi escalate.
+  - C3 (24/25): Có log INCONCLUSIVE và PASS. Câu giải thích hiện còn xếp thiếu metric vào FAIL, trong khi trường hợp đó thuộc INCONCLUSIVE.
+  - C4 (20/20): v2 nâng accuracy của escalate từ 70% lên 85%, có PR xanh và audit paused → promoted.
+  - C5 (20/20): Có PR đỏ, hai cặp trace đối chiếu, audit đủ ba hành động và rollback về v2 trong 0,93 giây.
+  - C6 (7/10): Bài báo cáo đã đầy đủ, nhưng có thể mắc lỗi trình bày và văn phong.
+- Điều bạn học được nhiều nhất: Mình học được vì sao cần so candidate với bản đang chạy production trên cùng một bộ ticket. Ở CP5, hotfix vẫn đạt 100% JSON hợp lệ và 0% lỗi tool, nhưng score giảm 13,33 điểm phần trăm. Gate phát hiện mức tụt qua score_drop, còn trace T013 và T017 cho mình thấy lỗi cụ thể là hạ nhầm priority từ P1 xuống P2.
 
 ## 10. Tài liệu tham khảo
 
-- Tài liệu đã dùng:
-- Công cụ AI đã dùng: Codex hỗ trợ đọc mã nguồn, đối chiếu audit với report và trace, rồi biên tập báo cáo CP5.
+- Tài liệu đã dùng: Không dùng tài liệu ngoài, chỉ dùng tài liệu trong repo.
+- Công cụ AI đã dùng: Codex hỗ trợ đọc mã nguồn, đối chiếu audit với report và trace, rồi hỗ trợ sửa những phần report còn thiếu sót.
