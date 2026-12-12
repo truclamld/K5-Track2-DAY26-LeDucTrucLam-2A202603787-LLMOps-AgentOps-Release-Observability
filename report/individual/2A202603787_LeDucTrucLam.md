@@ -10,7 +10,7 @@
 - MSSV (trùng `student.yaml`): 2A202603787
 - Email: 26ai.lamldt@vinuni.edu.vn
 - Link repository: https://github.com/truclamld/K5-Track2-DAY26-LeDucTrucLam-2A202603787-LLMOps-AgentOps-Release-Observability
-- Dataset version (in ra khi chạy `eval`):
+- Dataset version (in ra khi chạy `eval`): ds-703a75aa2a
 - Hệ điều hành / Python: macOS 27 Golden Gate, Python 3.13.2
 
 ## 2. CP1 — Trace agent ADK
@@ -99,7 +99,7 @@ python src/run.py gate --baseline "$baseline" \
   | tee submission/evidence/cp3-gate-inconclusive.txt
 ```
 
-Bundle v1-c21148b1 được chạy với --limit 10 và so với baseline CP2 gồm 20 ticket. Candidate được chấm 10/10 ticket, coverage 100%, nhưng policy gate-v1 yêu cầu tối thiểu 15 mẫu. Gate trả INCONCLUSIVE vì thiếu mẫu.
+Bundle v1-c21148b1 được chạy với --limit 10 và so với baseline CP2 gồm 20 ticket. Candidate được chấm 10/10 ticket, coverage 100%, nhưng policy gate-v1 yêu cầu tối thiểu 15 mẫu. Gate trả INCONCLUSIVE vì thiếu mẫu (yêu cầu tối thiểu 15 mẫu).
 
 [Link tới inconclusive log](../../submission/evidence/cp3-gate-inconclusive.txt)
 
@@ -174,14 +174,52 @@ Check này đo mức tụt so với bản đang chạy production. Baseline đ�
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
-- **Timeline** (giờ, sự kiện, release id): hotfix → gate chặn → override → phát hiện regression → rollback:
-- **Thay đổi trong hotfix** (`diff` với v2):
-- **Nguyên nhân gốc** và chuỗi bằng chứng: trường bị đổi → biểu hiện trong trace (≥ 2 trace id) → check gate hỏng (giá trị so với ngưỡng):
-- **Nếu policy chỉ có ngưỡng tuyệt đối**, lỗi này có bị bắt không? (dẫn số):
-- **Override:** reason, ticket. Override nên được kiểm soát thế nào:
-- **Rollback:** lệnh, thời gian thực hiện, vì sao nhanh hơn rollback code:
-- **Phòng ngừa:** bạn sẽ đổi gì trong policy/quy trình:
-- Link PR có check `eval-gate` đỏ:
+**Timeline (GMT+7)**
+
+- PR #2 đưa hotfix lên nhánh `cp5-hotfix`. Check `eval-gate / gate (pull_request)` thất bại trên commit `c968a26`. [PR #2 trên GitHub](https://github.com/truclamld/K5-Track2-DAY26-LeDucTrucLam-2A202603787-LLMOps-AgentOps-Release-Observability/pull/2)
+
+![Ảnh check đỏ](../../submission/evidence/cp5-pr-red.png)
+
+- **20:59:36 ngày 12/12/2026** — Release `rel-f0aa2f8704` so v3 với production v2 trên cùng 20 ticket (`ds-703a75aa2a`), judge chấm đủ 20/20 ở cả hai bản. Gate trả `FAIL`, audit ghi `blocked` và nhãn `production` vẫn trỏ v2. [Audit](../../release/audit_log.jsonl) · [Baseline](../../submission/reports/rel-f0aa2f8704-baseline.json) · [Candidate](../../submission/reports/rel-f0aa2f8704-candidate.json) · [Gate](../../submission/reports/rel-f0aa2f8704-gate.json)
+- **21:25:17 ngày 12/12/2026** — Release `rel-c7f2b2559d` vẫn có kết quả gate `FAIL`. Override `emergency-promotion-v1` với ticket `INC-26` và lý do “Sales yêu cầu phát hành khẩn cấp” chuyển nhãn `production` sang v3. Audit ghi `override-promoted`. [Audit](../../release/audit_log.jsonl) · [Gate](../../submission/reports/rel-c7f2b2559d-gate.json)
+- **21:25:29 ngày 12/12/2026** — Eval production `eval-main-f647fe3e` chạy v3 (`v3-f0ba3275`) trên cùng 20 ticket. Score 71,67% và `priority` đúng 11/20 (55%), xác nhận hồi quy sau override. [Report eval production](../../submission/reports/eval-v3-hotfix-f0ba3275.json)
+- **21:46:13 ngày 12/12/2026** — Rollback `rel-bef940b1c8` theo ticket `INC-26` chuyển nhãn `production` từ v3 về v2. Audit ghi `rolled-back` và `status` xác nhận `production -> v2`. [Audit](../../release/audit_log.jsonl#L5)
+
+**Nguyên nhân gốc và tác động**
+
+Lệnh `diff` giữa v2 (`sha256:aaf09a313d83b2aa`) và v3 (`sha256:f0ba327535879923`) chỉ ra thay đổi duy nhất trong cấu hình được ghim là `params.temperature` từ `0.2` lên `1.0`. Mock LLM trừ điểm xác suất dự đoán đúng cả ba trường khi temperature vượt `0.3`. Trên bộ eval này, `priority` giảm mạnh nhất, từ 16/20 (80%) xuống 11/20 (55%). Hai ca hàng hỏng của khách VIP dưới đây bị hạ từ `P1` xuống `P2`, có thể khiến ticket được xử lý chậm hơn. [Logic mock LLM](../../src/lab/mock_llm.py#L74) · [Dữ liệu ticket](../../data/tickets.jsonl#L13)
+
+| Ticket | Đáp án | v2 (`v2-aaf09a31`) | Hotfix (`cand-f0ba3275`) | Bằng chứng |
+| --- | --- | --- | --- | --- |
+| `T013` | `P1` | `P1` · `aa1c3fc34523922208e5d6f2965e9f5d` | `P2` · `4bf13a11477c51ae3dbc5094b3f8aee2` | [Ảnh v2](../../submission/evidence/cp5-trace-baseline-1.png) · [Ảnh hotfix](../../submission/evidence/cp5-trace-hotfix-1.png) |
+| `T017` | `P1` | `P1` · `93be57d20d2066a6c119c18748d17502` | `P2` · `b831e12ccebcdd2f331e4230640a03a7` | [Ảnh v2](../../submission/evidence/cp5-trace-baseline-2.png) · [Ảnh hotfix](../../submission/evidence/cp5-trace-hotfix-2.png) |
+
+Ảnh v2 lấy từ baseline của lần override `rel-c7f2b2559d`. Ảnh hotfix lấy từ lần gate chặn `rel-f0aa2f8704`. Hai lần đánh giá dùng cùng dataset `ds-703a75aa2a`. [Report v2](../../submission/reports/rel-c7f2b2559d-baseline.json) · [Report hotfix](../../submission/reports/rel-f0aa2f8704-candidate.json)
+
+Score chung giảm từ 85,0% xuống 71,67%. `score_drop` là check duy nhất hỏng với mức giảm 13,33 điểm phần trăm, vượt giới hạn 2 điểm phần trăm. Tỉ lệ P95 latency và chi phí mỗi ticket đều là `1,00×` baseline. [Report gate](../../submission/reports/rel-f0aa2f8704-gate.json)
+
+**Nếu policy chỉ có ngưỡng tuyệt đối**
+
+Hotfix sẽ qua gate. JSON hợp lệ đạt 100% so với mức tối thiểu 95%, còn lỗi tool là 0% so với mức tối đa 5%. Hai check này kiểm tra định dạng và tình trạng gọi tool, nên một output JSON hợp lệ với `priority` sai vẫn đạt cả hai. [Policy](../../release/policy.yaml) · [Report gate](../../submission/reports/rel-f0aa2f8704-gate.json)
+
+**Kiểm soát override**
+
+Chỉ người được phân quyền mới thực hiện override sau khi người phụ trách sự cố xem kết quả gate và phê duyệt. Ticket cần ghi lý do, version và digest, rủi ro đã chấp nhận, người theo dõi sau phát hành và điều kiện kích hoạt rollback. Giữ kết quả gate và hành động override trong audit để đối chiếu sau sự cố.
+
+**Rollback về v2**
+
+```bash
+/usr/bin/time -p .venv/bin/python src/run.py rollback \
+  --to-version 2 \
+  --reason "Khôi phục v2 sau khi xác nhận hồi quy priority" \
+  --ticket INC-26
+```
+
+Lệnh mất **0,93 giây** từ lúc khởi chạy đến khi kết thúc, đo bằng dòng `real 0.93` của `/usr/bin/time -p`. Audit lưu mốc thời gian và kết quả rollback. Số đo thời lượng lấy từ terminal.
+
+Rollback dùng v2 đã đăng ký trong registry, cùng lý do và ticket `INC-26`. CLI chuyển nhãn `production` về bundle v2 và ghi audit. Thao tác này nhanh vì dùng lại bundle sẵn có và bỏ qua các bước chạy eval, build và triển khai lại code. [Mã nguồn rollback](../../src/lab/release.py#L154)
+
+- **Phòng ngừa.** Giữ check `score_drop` và đề xuất thêm check hồi quy riêng cho `priority`, đặc biệt với các ca có đáp án `P1`. Mỗi thay đổi tham số sinh như `temperature` cần có kết quả eval trên nhóm ca này trước khi được duyệt.
 
 ## 7. Bonus (bỏ trống nếu không làm)
 
@@ -200,4 +238,4 @@ Check này đo mức tụt so với bản đang chạy production. Baseline đ�
 ## 10. Tài liệu tham khảo
 
 - Tài liệu đã dùng:
-- Công cụ AI đã dùng, dùng cho phần nào:
+- Công cụ AI đã dùng: Codex hỗ trợ đọc mã nguồn, đối chiếu audit với report và trace, rồi biên tập báo cáo CP5.
